@@ -217,14 +217,17 @@ export default function CekLokerPage() {
     e.preventDefault();
     setDemoError(null);
     try {
-      // encodeURIComponent: nilai header hanya boleh karakter Latin-1.
       const res = await fetch("/api/demo-access", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ key: demoInputKey.trim() }),
       });
       if (!res.ok) {
-        setDemoError("Kunci akses demo salah. Gunakan kunci resmi dari penyelenggara/tim.");
+        setDemoError(
+          res.status === 429
+            ? "Terlalu banyak percobaan. Coba lagi nanti."
+            : "Kunci akses demo salah. Gunakan kunci resmi dari penyelenggara/tim."
+        );
         return;
       }
       setIsDemoMode(true);

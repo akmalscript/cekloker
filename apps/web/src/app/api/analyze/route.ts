@@ -8,12 +8,7 @@ import { maskPiiText } from "@/lib/pii/detect";
 import { saveScan } from "@/lib/store";
 import { matchScamPosters } from "@/lib/matching/poster-matcher";
 import { verifyOfficialP3MI } from "@/lib/matching/p3mi-verifier";
-import {
-  DEMO_COOKIE_NAME,
-  DEMO_HEADER_NAME,
-  DEMO_KEY,
-  isValidDemoKey,
-} from "@/lib/demo-access";
+import { DEMO_COOKIE_NAME, isValidDemoToken } from "@/lib/demo-access";
 import type { AnalysisResult } from "@/types";
 
 const FASTAPI_URL = process.env.AI_SERVICE_URL || "http://127.0.0.1:8000";
@@ -44,25 +39,16 @@ export async function POST(request: NextRequest) {
     const session = await auth();
     const userId = session?.user?.id;
 
-    // 1. Baca FormData terlebih dahulu agar parameter demo_key dan input dapat dievaluasi
+    // 1. Baca FormData
     const formData = await request.formData();
     const files = formData.getAll("files") as File[];
     const teksAsli = (formData.get("teks") as string | null) ?? "";
 
-    // 2. Verifikasi Kunci Akses Demo Juri (env DEMO_KEY)
+    // 2. Verifikasi Sesi Demo Juri (token bertanda tangan dari /api/demo-access)
     // Melindungi layanan AI dari traffic publik tak dikenal dan bot agar kuota LLM tidak habis
-    const demoCookie = request.cookies.get(DEMO_COOKIE_NAME)?.value;
-    const demoHeader = request.headers.get(DEMO_HEADER_NAME);
-    const demoQuery = request.nextUrl.searchParams.get("demo_key");
-    const demoForm = formData.get("demo_key") as string | null;
+    const hasDemoAccess = isValidDemoToken(request.cookies.get(DEMO_COOKIE_NAME)?.value);
 
-    const hasValidDemoKey =
-      isValidDemoKey(demoCookie) ||
-      isValidDemoKey(demoHeader) ||
-      isValidDemoKey(demoQuery) ||
-      isValidDemoKey(demoForm);
-
-    if (!hasValidDemoKey && !(await hasAdminAccess(userId))) {
+    if (!hasDemoAccess && !(await hasAdminAccess(userId))) {
       return NextResponse.json(
         {
           error: "Akses pemeriksaan AI dibatasi untuk sesi demo/evaluasi juri.",
@@ -78,7 +64,7 @@ export async function POST(request: NextRequest) {
     let guestId = request.cookies.get("ck_guest_session")?.value;
     let isNewGuest = false;
 
-    if (!userId && !hasValidDemoKey) {
+    if (!userId && !hasDemoAccess) {
       if (!guestId) {
         guestId = "guest_" + Math.random().toString(36).slice(2, 10);
         isNewGuest = true;
@@ -323,7 +309,7 @@ export async function POST(request: NextRequest) {
 
     // 7. Potong Kuota Tamu Hanya Saat Pemeriksaan Berhasil (HTTP 200) untuk tamu (bukan demo juri)
     const updatedQuota =
-      !userId && guestId && !hasValidDemoKey
+      !userId && guestId && !hasDemoAccess
         ? consumeGuestQuota(guestId)
         : { allowed: true, remaining: 999, total: 999 };
 
@@ -355,19 +341,8 @@ export async function POST(request: NextRequest) {
       scamMatches: posterMatchResult.matchedCount,
       scamDetails: posterMatchResult,
       quota: updatedQuota,
-      isDemo: hasValidDemoKey,
+      isDemo: hasDemoAccess,
     });
-
-    // Pasang cookie sesi demo juri jika belum terpasang
-    if (hasValidDemoKey && !isValidDemoKey(demoCookie)) {
-      response.cookies.set(DEMO_COOKIE_NAME, DEMO_KEY, {
-        path: "/",
-        maxAge: 30 * 24 * 60 * 60, // 30 hari
-        sameSite: "lax",
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-      });
-    }
 
     // Pasang cookie sesi tamu jika baru
     if (isNewGuest && guestId) {
