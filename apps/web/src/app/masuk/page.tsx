@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, CircleAlert } from "lucide-react";
 import { GoogleIcon } from "@/components/ui/GoogleIcon";
+import { rememberAuthOrigin } from "@/lib/auth-origin";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -111,6 +112,7 @@ function LoginForm() {
     try {
       setGoogleLoading(true);
       setServerError(null);
+      rememberAuthOrigin();
       await signIn("google", { callbackUrl });
     } catch (err) {
       console.error("Google sign in error:", err);
