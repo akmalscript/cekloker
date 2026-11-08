@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, CircleAlert } from "lucide-react";
 import { GoogleIcon } from "@/components/ui/GoogleIcon";
+import { rememberAuthOrigin } from "@/lib/auth-origin";
+import { usePageRestore } from "@/lib/use-page-restore";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -54,6 +56,8 @@ export default function RegisterPage() {
   }>({});
   const [attempted, setAttempted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  usePageRestore(useCallback(() => setGoogleLoading(false), []));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,6 +139,7 @@ export default function RegisterPage() {
     try {
       setGoogleLoading(true);
       setServerError(null);
+      rememberAuthOrigin();
       await signIn("google", { callbackUrl: "/riwayat" });
     } catch (err) {
       console.error("Google sign up error:", err);
