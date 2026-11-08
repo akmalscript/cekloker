@@ -13,7 +13,7 @@ import {
   EyeOff,
   ArrowRight,
   Trash2,
-  Image as ImageIcon,
+  Plus,
   LogIn,
   UserPlus,
   KeyRound,
@@ -31,6 +31,28 @@ const ALLOWED_TYPES = [
   "image/png",
   "image/webp",
 ];
+
+const formatSize = (bytes: number) =>
+  `${(bytes / (1024 * 1024)).toLocaleString("id-ID", { maximumFractionDigits: 2 })} MB`;
+
+function FileThumbnail({ file }: { file: File }) {
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (imgRef.current) imgRef.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- local blob preview, next/image cannot optimize it
+    <img
+      ref={imgRef}
+      alt=""
+      className="h-14 w-14 shrink-0 rounded-lg border border-line bg-canvas object-cover"
+    />
+  );
+}
 
 export default function CekLokerPage() {
   const router = useRouter();
@@ -118,7 +140,7 @@ export default function CekLokerPage() {
     e.stopPropagation();
     if (e.type === "dragenter" || e.type === "dragover") {
       setDragActive(true);
-    } else if (e.type === "dragleave") {
+    } else if (e.type === "dragleave" && !e.currentTarget.contains(e.relatedTarget as Node)) {
       setDragActive(false);
     }
   };
@@ -214,6 +236,8 @@ export default function CekLokerPage() {
   };
 
   const isQuotaExhausted = !quotaLoading && quotaRemaining <= 0;
+  const hasFiles = files.length > 0;
+  const totalBytes = files.reduce((acc, f) => acc + f.size, 0);
 
   return (
     <>
@@ -375,7 +399,10 @@ export default function CekLokerPage() {
                 <div
                   id="dropzone"
                   className={cn(
-                    "dropzone mt-4 flex flex-col items-center rounded-card border-2 border-dashed border-field bg-white px-4 py-10 text-center sm:px-6 sm:py-12 transition-colors",
+                    "dropzone mt-4 flex flex-col rounded-card border-2 border-dashed transition-colors",
+                    hasFiles
+                      ? "items-stretch border-navy-soft bg-canvas p-3 sm:p-4"
+                      : "items-center border-field bg-white px-4 py-10 text-center sm:px-6 sm:py-12",
                     dragActive && "is-drag !border-navy !bg-navy-tint"
                   )}
                   onDragEnter={handleDrag}
@@ -383,27 +410,84 @@ export default function CekLokerPage() {
                   onDragOver={handleDrag}
                   onDrop={handleDrop}
                 >
-                  <span
-                    className="grid h-12 w-12 place-items-center rounded-full bg-navy-tint text-navy"
-                    aria-hidden="true"
-                  >
-                    <CloudUpload className="h-6 w-6" />
-                  </span>
-                  <p className="mt-4 font-semibold text-ink">
-                    Tarik berkas ke sini atau pilih berkas
-                  </p>
-                  <p className="mt-1 max-w-[280px] text-sm leading-snug text-muted sm:max-w-none">
-                    Gambar poster atau tangkapan layar (opsional jika teks diisi)
-                  </p>
-                  <button
-                    id="pick-btn"
-                    type="button"
-                    disabled={isQuotaExhausted}
-                    className="btn btn-secondary btn-sm mt-4 !border-2 !border-navy cursor-pointer disabled:opacity-50"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    Pilih Berkas
-                  </button>
+                  {hasFiles ? (
+                    <>
+                      <div className="flex items-center gap-3" role="status">
+                        <CircleCheck className="h-6 w-6 shrink-0 text-navy" aria-hidden="true" />
+                        <div className="min-w-0">
+                          <p className="font-semibold leading-tight text-ink">
+                            {files.length} file siap diperiksa
+                          </p>
+                          <p className="mt-0.5 text-[13px] text-muted">
+                            Total {formatSize(totalBytes)} dari {MAX_TOTAL_SIZE_MB} MB
+                          </p>
+                        </div>
+                      </div>
+
+                      <ul className="mt-3 space-y-2" aria-label="File yang akan diperiksa">
+                        {files.map((file, idx) => (
+                          <li
+                            key={`${file.name}-${file.lastModified}-${idx}`}
+                            className="flex items-center gap-3 rounded-lg border border-line bg-white p-2"
+                          >
+                            <FileThumbnail file={file} />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-semibold text-ink">{file.name}</p>
+                              <p className="text-xs text-muted">{formatSize(file.size)}</p>
+                            </div>
+                            <button
+                              type="button"
+                              className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-muted transition-colors hover:text-bahaya cursor-pointer"
+                              aria-label={`Hapus berkas ${file.name}`}
+                              onClick={() => removeFile(idx)}
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {files.length < MAX_FILES ? (
+                        <button
+                          type="button"
+                          disabled={isQuotaExhausted}
+                          className="btn btn-secondary btn-sm mt-3 w-full cursor-pointer disabled:opacity-50"
+                          onClick={() => fileInputRef.current?.click()}
+                        >
+                          <Plus className="h-4 w-4" aria-hidden="true" />
+                          <span>Tambah Berkas</span>
+                        </button>
+                      ) : (
+                        <p className="mt-3 text-center text-[13px] text-muted">
+                          Batas {MAX_FILES} file tercapai. Hapus salah satu untuk mengganti.
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <span
+                        className="grid h-12 w-12 place-items-center rounded-full bg-navy-tint text-navy"
+                        aria-hidden="true"
+                      >
+                        <CloudUpload className="h-6 w-6" />
+                      </span>
+                      <p className="mt-4 font-semibold text-ink">
+                        Tarik berkas ke sini atau pilih berkas
+                      </p>
+                      <p className="mt-1 max-w-[280px] text-sm leading-snug text-muted sm:max-w-none">
+                        Gambar poster atau tangkapan layar (opsional jika teks diisi)
+                      </p>
+                      <button
+                        id="pick-btn"
+                        type="button"
+                        disabled={isQuotaExhausted}
+                        className="btn btn-secondary btn-sm mt-4 !border-2 !border-navy cursor-pointer disabled:opacity-50"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        Pilih Berkas
+                      </button>
+                    </>
+                  )}
                   <input
                     ref={fileInputRef}
                     id="file-input"
@@ -417,6 +501,8 @@ export default function CekLokerPage() {
                       if (e.target.files && e.target.files.length > 0) {
                         validateAndAddFiles(e.target.files);
                       }
+                      // Reset so the same file can be picked again after removal.
+                      e.target.value = "";
                     }}
                   />
                 </div>
@@ -424,36 +510,6 @@ export default function CekLokerPage() {
                 <p id="upload-hint" className="mt-4 text-center text-[13px] leading-snug text-muted">
                   JPG, JPEG, PNG, WEBP. Maks. 3 file, 10 MB per file, total 25 MB.
                 </p>
-
-                {/* Daftar Berkas Terpilih */}
-                {files.length > 0 && (
-                  <ul className="mt-4 space-y-2" aria-label="File yang akan diperiksa">
-                    {files.map((file, idx) => (
-                      <li
-                        key={`${file.name}-${idx}`}
-                        className="flex items-center justify-between rounded-lg border border-line bg-canvas p-3"
-                      >
-                        <div className="flex items-center gap-3 min-w-0">
-                          <ImageIcon className="h-5 w-5 text-navy shrink-0" />
-                          <div className="truncate text-sm font-semibold text-ink">
-                            <span>{file.name}</span>
-                            <span className="ml-2 text-xs font-normal text-muted">
-                              ({(file.size / (1024 * 1024)).toFixed(2)} MB)
-                            </span>
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="text-muted hover:text-bahaya p-1 rounded transition-colors cursor-pointer"
-                          aria-label={`Hapus berkas ${file.name}`}
-                          onClick={() => removeFile(idx)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
 
                 {error && (
                   <p className="field-error mt-4" role="alert">
