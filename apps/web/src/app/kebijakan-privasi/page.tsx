@@ -3,7 +3,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 
 export const metadata = {
-  title: "Kebijakan Privasi — CekLoker",
+  title: "Kebijakan Privasi",
   description:
     "Kebijakan Privasi CekLoker: data apa yang kami simpan, bagaimana data dipakai, berapa lama disimpan, dan hak Anda atas data pribadi.",
 };

@@ -3,7 +3,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 
 export const metadata = {
-  title: "Syarat Layanan — CekLoker",
+  title: "Syarat Layanan",
   description:
     "Syarat & Ketentuan Layanan CekLoker: batasan teknologi AI, indikasi risiko, pelaporan masyarakat, dan tanggung jawab hukum.",
 };

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Periksa email Anda — CekLoker",
+  title: "Periksa email Anda",
   description:
     "Tautan reset password CekLoker sudah dikirim. Periksa kotak masuk dan folder spam.",
 };
