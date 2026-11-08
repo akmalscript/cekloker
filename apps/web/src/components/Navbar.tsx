@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { Menu, X, LogOut, History, User, Shield } from "lucide-react";
 import { isAdminRole } from "@/lib/roles";
+import Image from "next/image";
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -109,25 +110,7 @@ export function Navbar() {
             className="flex items-center gap-2 rounded-ctl text-lg font-extrabold tracking-tight text-navy"
             aria-label="CekLoker, ke beranda"
           >
-            <svg className="h-8 w-8 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
-              <rect width="32" height="32" rx="8" fill="#1E3A8A" />
-              <path
-                d="M9 13V9h4M19 9h4v4M23 19v4h-4M13 23H9v-4"
-                stroke="#fff"
-                strokeWidth="2"
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M12.5 16.2l2.4 2.4 4.6-4.6"
-                stroke="#fff"
-                strokeWidth="2"
-                fill="none"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <Image src="/icon.svg" alt="" width={32} height={32} className="h-8 w-8 shrink-0" />
             <span>CekLoker</span>
           </Link>
 

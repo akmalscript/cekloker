@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Tautan Kedaluwarsa — CekLoker",
+  title: "Tautan Kedaluwarsa",
   description:
     "Tautan reset password CekLoker sudah tidak berlaku. Minta tautan baru untuk melanjutkan.",
   robots: { index: false },

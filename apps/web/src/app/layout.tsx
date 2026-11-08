@@ -11,7 +11,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "CekLoker — Cek Dulu Sebelum Melamar",
+  title: "Cek Loker",
   description:
     "Aplikasi berbasis AI untuk membantu pencari kerja mendeteksi lowongan kerja mencurigakan, penipuan (scam), atau TPPO dengan penanda bukti visual.",
 };

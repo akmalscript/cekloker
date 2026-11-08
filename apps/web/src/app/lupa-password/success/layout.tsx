@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Password diubah — CekLoker",
+  title: "Password diubah",
   description:
     "Password akun CekLoker Anda sudah diubah. Masuk kembali dengan password baru.",
 };

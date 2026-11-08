@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, OctagonAlert } from "lucide-react";
+import Image from "next/image";
 
 export default function ExpiredTokenPage() {
   return (
@@ -26,25 +27,7 @@ export default function ExpiredTokenPage() {
           className="mb-16 flex items-center gap-2 rounded-ctl text-xl font-extrabold tracking-tight text-ink sm:mb-28"
           aria-label="CekLoker, ke beranda"
         >
-          <svg className="h-9 w-9 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="#1E3A8A" />
-            <path
-              d="M9 13V9h4M19 9h4v4M23 19v4h-4M13 23H9v-4"
-              stroke="#fff"
-              strokeWidth="2"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M12.5 16.2l2.4 2.4 4.6-4.6"
-              stroke="#fff"
-              strokeWidth="2"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <Image src="/icon.svg" alt="" width={36} height={36} className="h-9 w-9 shrink-0" />
           CekLoker
         </Link>
 
