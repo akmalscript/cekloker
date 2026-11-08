@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { hasAdminAccess } from "@/lib/admin-access";
 
 // Prototype fallback data for clean initial experience
 const MOCK_REPORTS = [
@@ -125,18 +126,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const role = session.user.role || "USER";
-    const email = session.user.email || "";
-    const isAdminOrMod =
-      role === "ADMIN" ||
-      role === "MODERATOR" ||
-      email.startsWith("admin@") ||
-      Boolean(
-        process.env.ADMIN_EMAILS &&
-          process.env.ADMIN_EMAILS.split(",").map((e) => e.trim()).includes(email)
-      );
-
-    if (!isAdminOrMod) {
+    if (!(await hasAdminAccess(session.user.id))) {
       return NextResponse.json({ error: "Forbidden: Access restricted to ADMIN or MODERATOR" }, { status: 403 });
     }
 

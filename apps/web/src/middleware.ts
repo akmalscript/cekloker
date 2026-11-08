@@ -11,7 +11,8 @@ export function middleware(request: NextRequest) {
       path: "/",
       maxAge: 30 * 24 * 60 * 60, // 30 hari
       sameSite: "lax",
-      httpOnly: false, // agar dapat dibaca oleh client-side script jika diperlukan
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
     });
     return response;
   }

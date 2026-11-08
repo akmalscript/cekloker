@@ -50,25 +50,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const email = String(credentials.email).toLowerCase().trim();
         const password = String(credentials.password);
 
-        // Fallback akun demo bawaan (bisa login tanpa ketergantungan PostgreSQL / Docker)
-        if (email === "admin@cekloker.id" && password === "josjis001") {
-          return {
-            id: "admin-demo-id",
-            name: "Administrator Demo",
-            email: "admin@cekloker.id",
-            role: "ADMIN",
-          };
-        }
-
-        if (email === "user@cekloker.id" && password === "user123") {
-          return {
-            id: "user-demo-id",
-            name: "Pengguna Demo",
-            email: "user@cekloker.id",
-            role: "USER",
-          };
-        }
-
         try {
           const user = await prisma.user.findUnique({
             where: { email },

@@ -49,31 +49,9 @@ export default function CekLokerPage() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Ambil kuota tamu dari server & deteksi akses demo juri (?demo_key=juri2026)
+  // Ambil kuota tamu dari server. Status akses demo juri juga ditentukan server
+  // (cookie HttpOnly yang dipasang lewat tautan ?demo_key=... atau modal kode).
   useEffect(() => {
-    // 1. Cek parameter URL (?demo_key=juri2026) atau cookie / localStorage
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const urlDemoKey = params.get("demo_key");
-      if (urlDemoKey === "juri2026") {
-        document.cookie = "ck_demo_access=juri2026; path=/; max-age=2592000; SameSite=Lax";
-        try {
-          localStorage.setItem("ck_demo_access", "juri2026");
-        } catch {}
-        setIsDemoMode(true);
-      } else {
-        const hasCookie = document.cookie.includes("ck_demo_access=juri2026");
-        let hasStorage = false;
-        try {
-          hasStorage = localStorage.getItem("ck_demo_access") === "juri2026";
-        } catch {}
-        if (hasCookie || hasStorage) {
-          setIsDemoMode(true);
-        }
-      }
-    }
-
-    // 2. Ambil kuota tamu dari server
     async function loadQuota() {
       try {
         const res = await fetch("/api/quota");
@@ -180,18 +158,9 @@ export default function CekLokerPage() {
         formData.append("files", file);
       });
 
-      // Tambahkan demo_key jika dalam mode demo juri
-      const activeDemo =
-        isDemoMode ||
-        (typeof document !== "undefined" &&
-          document.cookie.includes("ck_demo_access=juri2026"));
-      if (activeDemo) {
-        formData.append("demo_key", "juri2026");
-      }
-
+      // Akses demo dikirim otomatis lewat cookie HttpOnly.
       const response = await fetch("/api/analyze", {
         method: "POST",
-        headers: activeDemo ? { "x-demo-key": "juri2026" } : undefined,
         body: formData,
       });
 
@@ -219,6 +188,28 @@ export default function CekLokerPage() {
       const msg = err instanceof Error ? err.message : "Terjadi kesalahan saat memproses data.";
       setError(msg);
       setLoading(false);
+    }
+  };
+
+  const handleDemoSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setDemoError(null);
+    try {
+      // encodeURIComponent: nilai header hanya boleh karakter Latin-1.
+      const res = await fetch("/api/demo-access", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: demoInputKey.trim() }),
+      });
+      if (!res.ok) {
+        setDemoError("Kunci akses demo salah. Gunakan kunci resmi dari penyelenggara/tim.");
+        return;
+      }
+      setIsDemoMode(true);
+      setShowDemoModal(false);
+      setError(null);
+    } catch {
+      setDemoError("Gagal memeriksa kode akses. Silakan coba lagi.");
     }
   };
 
@@ -557,24 +548,7 @@ export default function CekLokerPage() {
                 Untuk melindungi kuota API model AI selama sesi penilaian, silakan masukkan kode akses demo juri:
               </p>
               <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (demoInputKey.trim() === "juri2026") {
-                    document.cookie =
-                      "ck_demo_access=juri2026; path=/; max-age=2592000; SameSite=Lax";
-                    try {
-                      localStorage.setItem("ck_demo_access", "juri2026");
-                    } catch {}
-                    setIsDemoMode(true);
-                    setShowDemoModal(false);
-                    setDemoError(null);
-                    setError(null);
-                  } else {
-                    setDemoError(
-                      "Kunci akses demo salah. Gunakan kunci resmi dari penyelenggara/tim (juri2026)."
-                    );
-                  }
-                }}
+                onSubmit={handleDemoSubmit}
                 className="mt-4 space-y-3"
               >
                 <div>

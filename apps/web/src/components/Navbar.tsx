@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { Menu, X, LogOut, History, User, Shield } from "lucide-react";
+import { isAdminRole } from "@/lib/roles";
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -12,11 +13,7 @@ export function Navbar() {
   const { data: session, status } = useSession();
   const pathname = usePathname();
 
-  const isAdmin = Boolean(
-    session?.user?.role === "ADMIN" ||
-      session?.user?.role === "MODERATOR" ||
-      session?.user?.email?.startsWith("admin@")
-  );
+  const isAdmin = isAdminRole(session?.user?.role);
 
   useEffect(() => {
     if (pathname !== "/") {
