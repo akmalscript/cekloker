@@ -42,9 +42,25 @@ class CatalogEntry(BaseModel):
         return self
 
 
+class CatalogCombo(BaseModel):
+    """Bonus skor bila SEMUA kode ini terdeteksi bersama. Hanya menambah risk_score;
+    level tetap ditentukan ambang di scoring.py agar skor dan level selalu konsisten."""
+
+    codes: list[str] = Field(min_length=2)
+    bonus: int = Field(ge=1, le=10)
+    description: str
+
+    @model_validator(mode="after")
+    def codes_distinct(self) -> "CatalogCombo":
+        if len(set(self.codes)) != len(self.codes):
+            raise ValueError(f"Kode kombinasi tidak boleh berulang: {self.codes}")
+        return self
+
+
 class Catalog(BaseModel):
     version: str
     entries: list[CatalogEntry]
+    combos: list[CatalogCombo] = []
 
     @model_validator(mode="after")
     def codes_unique(self) -> "Catalog":
@@ -52,6 +68,18 @@ class Catalog(BaseModel):
         dupes = {c for c in codes if codes.count(c) > 1}
         if dupes:
             raise ValueError(f"Kode duplikat di katalog: {sorted(dupes)}")
+        return self
+
+    @model_validator(mode="after")
+    def combo_codes_known(self) -> "Catalog":
+        known = {e.code for e in self.entries}
+        for combo in self.combos:
+            unknown = [c for c in combo.codes if c not in known]
+            if unknown:
+                raise ValueError(f"Kode kombinasi tidak ada di katalog: {unknown}")
+        sets = [frozenset(c.codes) for c in self.combos]
+        if len(sets) != len(set(sets)):
+            raise ValueError("Kombinasi duplikat di katalog")
         return self
 
     def by_code(self) -> dict[str, CatalogEntry]:

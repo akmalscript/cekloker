@@ -168,6 +168,32 @@ def test_kode_sama_dua_kali_dihitung_sekali():
     assert _hasil(_raw([f, f])).meta.risk_score == 3
 
 
+def test_bonus_kombinasi_menaikkan_skor_ke_ambang_bahaya():
+    # pendaftaran_tidak_resmi (3) + gaji_tidak_wajar (2) + bonus kombinasi (1) = 6
+    flags = [
+        RawFlag(code="pendaftaran_tidak_resmi", quote="x", reason="r"),
+        RawFlag(code="gaji_tidak_wajar", quote="x", reason="r"),
+    ]
+    h = _hasil(_raw(flags))
+    assert h.meta.risk_score == 6
+    assert h.risk_level == "bahaya"
+    assert {f.severity for f in h.red_flags} == {"waspada"}  # severity per flag tidak berubah
+
+
+def test_bonus_kombinasi_butuh_semua_kode():
+    satu = [RawFlag(code="pendaftaran_tidak_resmi", quote="x", reason="r")]
+    h = _hasil(_raw(satu))
+    assert h.meta.risk_score == 3
+    assert h.risk_level == "waspada"
+    lain = [
+        RawFlag(code="pendaftaran_tidak_resmi", quote="x", reason="r"),
+        RawFlag(code="ajakan_telegram", quote="x", reason="r"),
+    ]
+    h = _hasil(_raw(lain))
+    assert h.meta.risk_score == 5  # tanpa bonus: bukan kombinasi yang terdaftar
+    assert h.risk_level == "waspada"
+
+
 def test_needs_manual_check_dari_confidence():
     assert _hasil(_raw(confidence=0.4)).needs_manual_check is True
     assert _hasil(_raw(confidence=0.9)).needs_manual_check is False
