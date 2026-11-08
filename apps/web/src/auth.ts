@@ -2,7 +2,9 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { claimGuestScans } from "@/lib/store";
 import bcrypt from "bcryptjs";
 
 const googleClientId =
@@ -79,6 +81,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
+  events: {
+    // Password logins claim guest history from the client (/api/auth/claim).
+    // Google returns through a server redirect, so claim it here instead.
+    async signIn({ user, account }) {
+      if (account?.provider !== "google" || !user.id) return;
+
+      const guestId = (await cookies()).get("ck_guest_session")?.value;
+      if (guestId) {
+        await claimGuestScans(guestId, user.id);
+      }
+    },
+  },
   callbacks: {
     async jwt({ token, user }) {
       if (user?.id) {
