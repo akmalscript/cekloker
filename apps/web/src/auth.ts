@@ -2,7 +2,9 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import Google from "next-auth/providers/google";
 import { PrismaAdapter } from "@auth/prisma-adapter";
+import { cookies } from "next/headers";
 import { prisma } from "@/lib/prisma";
+import { claimGuestScans } from "@/lib/store";
 import bcrypt from "bcryptjs";
 
 const googleClientId =
@@ -21,19 +23,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     signIn: "/masuk",
   },
   providers: [
+    // Never link Google to an existing account by email alone: password
+    // registration does not verify email ownership, so whoever registered the
+    // address first would keep access to the linked account.
     ...(googleClientId && googleClientSecret
       ? [
           Google({
             clientId: googleClientId,
             clientSecret: googleClientSecret,
-            allowDangerousEmailAccountLinking: true,
           }),
         ]
       : [
           Google({
             clientId: "dummy-client-id",
             clientSecret: "dummy-client-secret",
-            allowDangerousEmailAccountLinking: true,
           }),
         ]),
     Credentials({
@@ -78,6 +81,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
+  events: {
+    // Password logins claim guest history from the client (/api/auth/claim).
+    // Google returns through a server redirect, so claim it here instead.
+    async signIn({ user, account }) {
+      if (account?.provider !== "google" || !user.id) return;
+
+      const guestId = (await cookies()).get("ck_guest_session")?.value;
+      if (guestId) {
+        await claimGuestScans(guestId, user.id);
+      }
+    },
+  },
   callbacks: {
     async jwt({ token, user }) {
       if (user?.id) {
