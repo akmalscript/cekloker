@@ -600,9 +600,6 @@ export default function CekLokerPage() {
                   <p className="text-xs text-muted">Layanan AI CekLoker diproteksi</p>
                 </div>
               </div>
-              <p className="mt-4 text-sm text-ink leading-relaxed">
-                Untuk melindungi kuota API model AI selama sesi penilaian, silakan masukkan kode akses demo juri:
-              </p>
               <form
                 onSubmit={handleDemoSubmit}
                 className="mt-4 space-y-3"
