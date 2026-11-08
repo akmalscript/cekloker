@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { isAdminRole } from "@/lib/roles";
 
 // Tujuan setelah login tanpa callbackUrl eksplisit: admin ke /admin, lainnya ke /riwayat.
 // Dengan cacheComponents, akses sesi (cookies) harus berada di dalam Suspense.
@@ -11,13 +12,7 @@ async function Pengarah() {
     redirect("/masuk");
   }
 
-  const role = session.user.role;
-  const isAdmin =
-    role === "ADMIN" ||
-    role === "MODERATOR" ||
-    Boolean(session.user.email?.startsWith("admin@"));
-
-  return redirect(isAdmin ? "/admin" : "/riwayat");
+  return redirect(isAdminRole(session.user.role) ? "/admin" : "/riwayat");
 }
 
 export default function ArahkanSetelahMasuk() {

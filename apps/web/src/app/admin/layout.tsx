@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ShieldX, Home } from "lucide-react";
+import { isAdminRole } from "@/lib/roles";
 
 export default function AdminLayout({
   children,
@@ -35,17 +36,7 @@ export default function AdminLayout({
   }
 
   const role = session.user.role || "USER";
-  const email = session.user.email || "";
-  const isAdminOrMod =
-    role === "ADMIN" ||
-    role === "MODERATOR" ||
-    email.startsWith("admin@") ||
-    Boolean(
-      process.env.ADMIN_EMAILS &&
-        process.env.ADMIN_EMAILS.split(",").map((e) => e.trim()).includes(email)
-    );
-
-  if (!isAdminOrMod) {
+  if (!isAdminRole(role)) {
     return (
       <div className="min-h-screen bg-canvas flex flex-col items-center justify-center p-4">
         <div className="card max-w-md w-full p-6 sm:p-8 text-center">
@@ -86,7 +77,7 @@ export default function AdminLayout({
         user={{
           name: session.user.name,
           email: session.user.email,
-          role: role === "USER" && email.startsWith("admin@") ? "ADMIN" : role,
+          role,
         }}
       />
       <div className="flex-1">{children}</div>

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { hasAdminAccess } from "@/lib/admin-access";
 import { checkGuestQuota, consumeGuestQuota } from "@/lib/rate-limit";
 import { processImageForAI, type BlurRegion } from "@/lib/image/pii-blur";
 import { detectPiiRegions, PiiDetectionError } from "@/lib/image/pii-ocr";
@@ -48,7 +49,7 @@ export async function POST(request: NextRequest) {
     const files = formData.getAll("files") as File[];
     const teksAsli = (formData.get("teks") as string | null) ?? "";
 
-    // 2. Verifikasi Kunci Akses Demo Juri (Option 3: demo_key=juri2026)
+    // 2. Verifikasi Kunci Akses Demo Juri (env DEMO_KEY)
     // Melindungi layanan AI dari traffic publik tak dikenal dan bot agar kuota LLM tidak habis
     const demoCookie = request.cookies.get(DEMO_COOKIE_NAME)?.value;
     const demoHeader = request.headers.get(DEMO_HEADER_NAME);
@@ -61,16 +62,12 @@ export async function POST(request: NextRequest) {
       isValidDemoKey(demoQuery) ||
       isValidDemoKey(demoForm);
 
-    const isAdmin =
-      session?.user?.role === "ADMIN" ||
-      Boolean(session?.user?.email?.startsWith("admin@"));
-
-    if (!hasValidDemoKey && !isAdmin) {
+    if (!hasValidDemoKey && !(await hasAdminAccess(userId))) {
       return NextResponse.json(
         {
           error: "Akses pemeriksaan AI dibatasi untuk sesi demo/evaluasi juri.",
           message:
-            "Silakan gunakan tautan demo resmi (?demo_key=juri2026) atau masukkan kode akses demo juri untuk mengaktifkan AI Analysis Service.",
+            "Silakan gunakan tautan demo resmi atau masukkan kode akses demo juri untuk mengaktifkan AI Analysis Service.",
           demo_required: true,
         },
         { status: 403 },
@@ -362,12 +359,13 @@ export async function POST(request: NextRequest) {
     });
 
     // Pasang cookie sesi demo juri jika belum terpasang
-    if (hasValidDemoKey && !demoCookie) {
+    if (hasValidDemoKey && !isValidDemoKey(demoCookie)) {
       response.cookies.set(DEMO_COOKIE_NAME, DEMO_KEY, {
         path: "/",
         maxAge: 30 * 24 * 60 * 60, // 30 hari
         sameSite: "lax",
-        httpOnly: false,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
       });
     }
 
