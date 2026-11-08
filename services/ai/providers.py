@@ -40,20 +40,59 @@ def _gemini(model: str, bagian: list, system_prompt: str, skema: type[BaseModel]
         types.Part.from_bytes(data=b[1], mime_type=b[2]) if b[0] == "img" else b[1]
         for b in bagian
     ]
+    config = types.GenerateContentConfig(
+        system_instruction=system_prompt,
+        response_mime_type="application/json",
+        response_schema=skema,
+        temperature=0.1,
+        **_gemini_pembatas(types),
+    )
     try:
-        resp = _gemini_client.models.generate_content(
-            model=model,
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=system_prompt,
-                response_mime_type="application/json",
-                response_schema=skema,
-                temperature=0.1,
-            ),
-        )
+        resp = _gemini_client.models.generate_content(model=model, contents=contents, config=config)
     except Exception as e:  # samakan bentuk galat untuk analyzer
         raise ModelError(getattr(e, "code", None), str(e)) from e
-    return resp.parsed or skema.model_validate_json(resp.text)
+    if resp.parsed:
+        return resp.parsed
+    try:
+        return skema.model_validate_json(resp.text or "")
+    except Exception as e:
+        # Biasanya keluaran terpotong oleh batas token. Bentuknya disamakan dengan
+        # OpenRouter agar analyzer mengulang, bukan berakhir sebagai galat 500.
+        fin = resp.candidates[0].finish_reason if resp.candidates else None
+        teks = resp.text or ""
+        raise ModelError(
+            None,
+            f"Jawaban model bukan JSON yang sesuai skema (finish_reason={fin}, panjang={len(teks)}): "
+            f"{teks[:120]} ... {teks[-200:]} || galat: {str(e)[:200]}",
+        ) from e
+
+
+_NALAR_GEMINI = {"minimal": "MINIMAL", "low": "LOW", "medium": "MEDIUM", "high": "HIGH"}
+
+
+def _gemini_pembatas(types) -> dict:
+    """Pembatas opsional (lewat .env): batas token keluaran dan tingkat "berpikir" model.
+    Tanpa ini Gemini 3 berpikir panjang dan hasil dengan banyak red flag bisa lambat sekali.
+    GEMINI_MAX_TOKENS sudah termasuk token berpikir, jadi jangan diset terlalu kecil."""
+    kwargs: dict = {}
+    maks = os.getenv("GEMINI_MAX_TOKENS", "").strip()
+    if maks:
+        kwargs["max_output_tokens"] = int(maks)
+    nalar = os.getenv("GEMINI_REASONING", "").strip().lower()
+    if nalar:
+        if nalar in ("off", "none", "false"):
+            nalar = "minimal"  # Gemini 3 tidak bisa mematikan thinking sepenuhnya
+        if nalar in _NALAR_GEMINI:
+            kwargs["thinking_config"] = types.ThinkingConfig(
+                thinking_level=_NALAR_GEMINI[nalar]
+            )
+        elif nalar.lstrip("-").isdigit():  # anggaran token, untuk model Gemini 2.5
+            kwargs["thinking_config"] = types.ThinkingConfig(thinking_budget=int(nalar))
+        else:
+            raise ValueError(
+                f"GEMINI_REASONING tidak dikenal: {nalar} (pilih minimal, low, medium, high, atau angka)"
+            )
+    return kwargs
 
 
 # ---------------------------------------------------------------- OpenRouter
