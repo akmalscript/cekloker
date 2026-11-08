@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useCallback, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, CircleAlert } from "lucide-react";
 import { GoogleIcon } from "@/components/ui/GoogleIcon";
 import { rememberAuthOrigin } from "@/lib/auth-origin";
+import { usePageRestore } from "@/lib/use-page-restore";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -39,6 +40,8 @@ function LoginForm() {
   }>({});
   const [attempted, setAttempted] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
+
+  usePageRestore(useCallback(() => setGoogleLoading(false), []));
 
   const oauthError = searchParams.get("error");
   useEffect(() => {
