@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { ShieldAlert, LogOut, ArrowLeft, LayoutDashboard, Inbox, Database } from "lucide-react";
+import Image from "next/image";
 
 interface AdminHeaderProps {
   user: {
@@ -29,25 +30,7 @@ export function AdminHeader({ user }: AdminHeaderProps) {
           className="mr-auto flex h-[60px] items-center gap-2 rounded-ctl text-xl font-bold tracking-tight text-ink md:mr-0 md:h-16"
           aria-label="CekLoker, ke dashboard admin"
         >
-          <svg className="h-7 w-7 shrink-0" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="8" fill="#1E3A8A" />
-            <path
-              d="M9 13V9h4M19 9h4v4M23 19v4h-4M13 23H9v-4"
-              stroke="#fff"
-              strokeWidth="2"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M12.5 16.2l2.4 2.4 4.6-4.6"
-              stroke="#fff"
-              strokeWidth="2"
-              fill="none"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <Image src="/icon.svg" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />
           <span>CekLoker</span>
           <span className="rounded bg-navy-tint px-2 py-0.5 text-xs font-bold text-navy">
             {user.role || "ADMIN"}
