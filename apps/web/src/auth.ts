@@ -21,19 +21,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     signIn: "/masuk",
   },
   providers: [
+    // Never link Google to an existing account by email alone: password
+    // registration does not verify email ownership, so whoever registered the
+    // address first would keep access to the linked account.
     ...(googleClientId && googleClientSecret
       ? [
           Google({
             clientId: googleClientId,
             clientSecret: googleClientSecret,
-            allowDangerousEmailAccountLinking: true,
           }),
         ]
       : [
           Google({
             clientId: "dummy-client-id",
             clientSecret: "dummy-client-secret",
-            allowDangerousEmailAccountLinking: true,
           }),
         ]),
     Credentials({
